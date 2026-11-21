@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoGIST &mdash; Building Logic-invariant LLMs through Logical Structure</title>
+<meta name="description" content="LoGIST compiles each reasoning problem into a reduced ordered binary decision diagram, encodes it into a logic embedding, and conditions the LLM on it, so logically equivalent inputs get consistent answers. NeurIPS 2026.">
+
+<meta property="og:title" content="When Form Changes but Logic Doesn't: Building Logic-invariant LLMs through Logical Structure">
+<meta property="og:description" content="Strong LLMs flip their answers when a rule is rewritten into an equivalent form. LoGIST conditions reasoning on a canonical decision diagram, nearly halving those flips under RL and improving accuracy on unseen logical forms.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xuyuan0204.github.io/LoGIST/">
+<meta property="og:image" content="https://xuyuan0204.github.io/LoGIST/static/fig-framework.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <span class="mark">LoGIST</span>
+    <span class="links">
+      <a href="#overview">Overview</a>
+      <a href="#challenge">Challenge</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
+    </span>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <span class="badge">
+      <span class="dot"></span>
+      NeurIPS 2026 &middot; <a href="https://arxiv.org/abs/2610.25402">arXiv&nbsp;2610.25402</a>
+    </span>
+
+    <h1 class="title long">When Form Changes but Logic Doesn&rsquo;t:<span class="sub">Building Logic-invariant LLMs through <span class="accent">Logical Structure</span></span></h1>
+
+    <p class="authors">
+      <span class="au"><a href="https://xuyuan0204.github.io/">Xuyuan Liu</a><sup>1</sup>,</span>
+      <span class="au"><a href="https://dongxinshuai.github.io/">Xinshuai Dong</a><sup>2</sup>,</span>
+      <span class="au"><a href="https://elynncc.github.io/">Elynn Chen</a><sup>3</sup>,</span>
+      <span class="au"><a href="https://sites.google.com/view/yujunyan">Yujun Yan</a><sup>1</sup></span>
+    </p>
+    <p class="affil">
+      <span class="au"><sup>1</sup>Dartmouth College</span>
+      <span class="au"><sup>2</sup>Carnegie Mellon University</span>
+      <span class="au"><sup>3</sup>New York University</span>
+    </p>
+
+    <div class="buttons">
+      <a class="btn btn-arxiv" href="https://arxiv.org/abs/2610.25402">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h8l6 6v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M13 3v6h6"/><path d="m8.5 12.5 4 5"/><path d="m12.5 12.5-4 5"/><path d="M15 17.5h.01"/></svg>
+        arXiv
+      </a>
+      <a class="btn btn-pdf" href="https://arxiv.org/pdf/2610.25402">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4.5 20h15"/></svg>
+        Paper (PDF)
+      </a>
+      <a class="btn btn-github" href="https://github.com/GraphmindDartmouth/LoGIST">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
+        Code
+      </a>
+      <a class="btn btn-cite" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M19 7h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<section class="teaser">
+  <div class="wrap">
+    <figure class="reveal">
+      <div class="figscroll"><img src="static/fig-framework.png" alt="LoGIST framework: an input question is compiled into a query-centred ROBDD, a logic encoder embeds it, and gated cross-attention injects the embedding into selected LLM layers."></div>
+      <figcaption>
+        <span class="fignum">Fig. 1</span><b>LoGIST gives the LLM the logic of a question, not just its wording.</b>
+        A query-centred ROBDD records which facts and rules decide the query (green: high edge, true; red: low edge, false).
+        A logic encoder embeds it as <span class="math">h<sup>logic</sup></span>, which selected decoder layers read through gated cross-attention.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="statband">
+  <div class="wrap">
+    <div class="stats reveal">
+      <div class="stat">
+        <span class="t">Logical Consistency</span>
+        <span class="k">1.8&ndash;2.0&times;</span>
+        <span class="lbl"><b>fewer decision flips</b> on logically equivalent rewrites under PPO and GRPO.</span>
+      </div>
+      <div class="stat">
+        <span class="t">Unseen Logical Forms</span>
+        <span class="k">+4.6</span>
+        <span class="lbl"><b>accuracy points</b> averaged over four rewrites never seen in training (Llama-3.1-8B, GRPO).</span>
+      </div>
+      <div class="stat">
+        <span class="t">Real-World Benchmarks</span>
+        <span class="k">10 / 10</span>
+        <span class="lbl"><b>FOLIO and ProverQA settings improve</b>, with a logic encoder trained only on synthetic data.</span>
+      </div>
+      <div class="stat">
+        <span class="t">Lightweight</span>
+        <span class="k">&asymp;2%</span>
+        <span class="lbl"><b>decoding-throughput cost</b>: the logic embedding is computed once, at prefill.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="wrap">
+    <div class="h2row"><span class="no">01</span><h2>Overview</h2></div>
+    <div class="abstract reveal">
+      <p class="lead">Rewrite the rules of a reasoning problem into a logically equivalent form, and the answer should not change. For today&rsquo;s LLMs, it often does.</p>
+
+      <p>When only the surface form of the rules changes (material implication, double negation, De Morgan&rsquo;s laws), GPT-o3, Gemini-2.5-Flash-Lite and Qwen3-Next-80B lose up to 20 accuracy points and change 21&ndash;38% of their decisions, far beyond decoding noise. Stating the equivalence rules in the prompt does not close the gap.</p>
+
+      <p><b>LoGIST</b> gives the model what a rewrite cannot change: the logical structure. Each problem is compiled into a canonical <b>reduced ordered binary decision diagram</b> (ROBDD), so equivalent formulations yield the same graph. A contrastively trained <b>logic encoder</b> embeds it, and <b>gated cross-attention</b> lets the LLM read it while reasoning. Across SFT, PPO and GRPO, LoGIST nearly halves logic inconsistency under RL and improves accuracy on unseen logical forms, FOLIO and ProverQA.</p>
+    </div>
+  </div>
+</section>
+
+<section id="challenge" class="alt">
+  <div class="wrap">
+    <div class="h2row"><span class="no">02</span><h2>The invariance gap</h2></div>
+    <p class="lead reveal">
+      If a model reasons over logic, rewriting a rule into an equivalent form should be invisible to it. We keep the facts, query and label fixed and rewrite only the rules.
+    </p>
+
+    <div class="rewrites reveal">
+      <div class="rw-head">
+        <span><b>One rule, four surface forms.</b> Same truth table, same label.</span>
+        <span><span class="math">v</span>: Aurora collects videodisks &middot; <span class="math">h</span>: she appreciates film history &middot; <span class="math">f</span>: she contributes to film preservation</span>
+      </div>
+      <div class="rw-row rw-orig">
+        <span class="rw-tag">Original<small>implication</small></span>
+        <p>If Aurora collects videodisks or appreciates film history, then she contributes to film preservation.</p>
+        <span class="rw-form math">(v &or; h) &rarr; f</span>
+      </div>
+      <div class="rw-row">
+        <span class="rw-tag">Material implication<small>(p &rarr; q) &hArr; (&not;p &or; q)</small></span>
+        <p>It is not the case that Aurora collects videodisks or appreciates film history, or she contributes to film preservation.</p>
+        <span class="rw-form math">&not;(v &or; h) &or; f</span>
+      </div>
+      <div class="rw-row">
+        <span class="rw-tag">Double negation<small>p &hArr; &not;&not;p</small></span>
+        <p>If it is not the case that Aurora fails to either collect videodisks or appreciate film history, then she contributes to film preservation.</p>
+        <span class="rw-form math">&not;&not;(v &or; h) &rarr; f</span>
+      </div>
+      <div class="rw-row">
+        <span class="rw-tag">De Morgan<small>&not;(p &and; q) &hArr; &not;p &or; &not;q</small></span>
+        <p>If Aurora does not both fail to collect videodisks and fail to appreciate film history, then she contributes to film preservation.</p>
+        <span class="rw-form math">&not;(&not;v &and; &not;h) &rarr; f</span>
+      </div>
+    </div>
+
+<!--CHART:invariance-gap-->
+<figure class="chart reveal">
+  <div class="chart-head">
+    <p class="chart-title">Strong LLMs are sensitive to how the logic is written</p>
+    <p class="chart-sub">Left: accuracy on the original problems and their Mixed rewrite, which applies a different rule of replacement at each step. Right: how often a prediction changes between the two, next to run-to-run decoding noise.</p>
+  </div>
+  <div class="legend"><span><i style="background:#12312b"></i>Original problems</span><span><i style="background:#9d162e"></i>Mixed rewrite (logically equivalent)</span><span><i style="background:#c8d2cd"></i>Decoding-noise baseline</span></div>
+  <div class="plotwrap"><svg class="plot" viewBox="0 0 780 292" role="img" aria-label="Two bar panels. Accuracy drops from 79.2 to 62.0 for GPT-o3, 82.8 to 67.7 for Gemini-2.5-Flash-Lite and 87.0 to 66.9 for Qwen3-Next-80B. Inconsistency on the Mixed rewrite is 37.5, 34.6 and 21.1 percent against decoding-noise baselines of 20.2, 10.2 and 2.6 percent.">
+      <text class="panel-title" x="44.0" y="23.0">Accuracy</text>
+      <line class="tick-line" x1="44.0" y1="246.0" x2="372.0" y2="246.0"/>
+      <text class="tick-label" x="36.0" y="250.0" text-anchor="end">0</text>
+      <line class="tick-line" x1="44.0" y1="194.0" x2="372.0" y2="194.0"/>
+      <text class="tick-label" x="36.0" y="198.0" text-anchor="end">25</text>
+      <line class="tick-line" x1="44.0" y1="142.0" x2="372.0" y2="142.0"/>
+      <text class="tick-label" x="36.0" y="146.0" text-anchor="end">50</text>
+      <line class="tick-line" x1="44.0" y1="90.0" x2="372.0" y2="90.0"/>
+      <text class="tick-label" x="36.0" y="94.0" text-anchor="end">75</text>
+      <line class="tick-line" x1="44.0" y1="38.0" x2="372.0" y2="38.0"/>
+      <text class="tick-label" x="36.0" y="42.0" text-anchor="end">100</text>
+      <line class="axis-line" x1="44.0" y1="246.0" x2="372.0" y2="246.0"/>
+      <path class="mark" d="M 66.7 246.0 L 66.7 85.3 Q 66.7 81.3 70.7 81.3 L 92.7 81.3 Q 96.7 81.3 96.7 85.3 L 96.7 246.0 Z" fill="#12312b"/>
+      <text class="val-label" x="81.7" y="75.3" text-anchor="middle">79.2</text>
+      <rect class="hit" x="66.7" y="38.0" width="30.0" height="208.0" data-name="GPT-o3 · original problems" data-color="#12312b" data-val="accuracy 79.2%"/>
+      <path class="mark" d="M 100.7 246.0 L 100.7 121.0 Q 100.7 117.0 104.7 117.0 L 126.7 117.0 Q 130.7 117.0 130.7 121.0 L 130.7 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="115.7" y="111.0" text-anchor="middle">62.0</text>
+      <rect class="hit" x="100.7" y="38.0" width="30.0" height="208.0" data-name="GPT-o3 · Mixed rewrite" data-color="#9d162e" data-val="accuracy 62.0%"/>
+      <text class="group-label" x="98.7" y="265.0" text-anchor="middle">GPT-o3</text>
+      <path class="mark" d="M 176.0 246.0 L 176.0 77.8 Q 176.0 73.8 180.0 73.8 L 202.0 73.8 Q 206.0 73.8 206.0 77.8 L 206.0 246.0 Z" fill="#12312b"/>
+      <text class="val-label" x="191.0" y="67.8" text-anchor="middle">82.8</text>
+      <rect class="hit" x="176.0" y="38.0" width="30.0" height="208.0" data-name="Gemini-2.5-Flash-Lite · original problems" data-color="#12312b" data-val="accuracy 82.8%"/>
+      <path class="mark" d="M 210.0 246.0 L 210.0 109.2 Q 210.0 105.2 214.0 105.2 L 236.0 105.2 Q 240.0 105.2 240.0 109.2 L 240.0 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="225.0" y="99.2" text-anchor="middle">67.7</text>
+      <rect class="hit" x="210.0" y="38.0" width="30.0" height="208.0" data-name="Gemini-2.5-Flash-Lite · Mixed rewrite" data-color="#9d162e" data-val="accuracy 67.7%"/>
+      <text class="group-label" x="208.0" y="265.0" text-anchor="middle"><tspan x="208.0" dy="0">Gemini-2.5</tspan><tspan x="208.0" dy="14">Flash-Lite</tspan></text>
+      <path class="mark" d="M 285.3 246.0 L 285.3 69.0 Q 285.3 65.0 289.3 65.0 L 311.3 65.0 Q 315.3 65.0 315.3 69.0 L 315.3 246.0 Z" fill="#12312b"/>
+      <text class="val-label" x="300.3" y="59.0" text-anchor="middle">87.0</text>
+      <rect class="hit" x="285.3" y="38.0" width="30.0" height="208.0" data-name="Qwen3-Next-80B · original problems" data-color="#12312b" data-val="accuracy 87.0%"/>
+      <path class="mark" d="M 319.3 246.0 L 319.3 110.8 Q 319.3 106.8 323.3 106.8 L 345.3 106.8 Q 349.3 106.8 349.3 110.8 L 349.3 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="334.3" y="100.8" text-anchor="middle">66.9</text>
+      <rect class="hit" x="319.3" y="38.0" width="30.0" height="208.0" data-name="Qwen3-Next-80B · Mixed rewrite" data-color="#9d162e" data-val="accuracy 66.9%"/>
+      <text class="group-label" x="317.3" y="265.0" text-anchor="middle"><tspan x="317.3" dy="0">Qwen3-Next</tspan><tspan x="317.3" dy="14">80B</tspan></text>
+      <text class="drop-label" x="115.7" y="96.0" text-anchor="middle">−17.2</text>
+      <text class="drop-label" x="225.0" y="84.2" text-anchor="middle">−15.1</text>
+      <text class="drop-label" x="334.3" y="85.8" text-anchor="middle">−20.1</text>
+      <text class="panel-title" x="436.0" y="23.0">Logic inconsistency</text>
+      <line class="tick-line" x1="436.0" y1="246.0" x2="764.0" y2="246.0"/>
+      <text class="tick-label" x="428.0" y="250.0" text-anchor="end">0</text>
+      <line class="tick-line" x1="436.0" y1="194.0" x2="764.0" y2="194.0"/>
+      <text class="tick-label" x="428.0" y="198.0" text-anchor="end">10</text>
+      <line class="tick-line" x1="436.0" y1="142.0" x2="764.0" y2="142.0"/>
+      <text class="tick-label" x="428.0" y="146.0" text-anchor="end">20</text>
+      <line class="tick-line" x1="436.0" y1="90.0" x2="764.0" y2="90.0"/>
+      <text class="tick-label" x="428.0" y="94.0" text-anchor="end">30</text>
+      <line class="tick-line" x1="436.0" y1="38.0" x2="764.0" y2="38.0"/>
+      <text class="tick-label" x="428.0" y="42.0" text-anchor="end">40</text>
+      <line class="axis-line" x1="436.0" y1="246.0" x2="764.0" y2="246.0"/>
+      <path class="mark" d="M 458.7 246.0 L 458.7 145.0 Q 458.7 141.0 462.7 141.0 L 484.7 141.0 Q 488.7 141.0 488.7 145.0 L 488.7 246.0 Z" fill="#c8d2cd"/>
+      <text class="val-label" x="473.7" y="135.0" text-anchor="middle">20.2</text>
+      <rect class="hit" x="458.7" y="38.0" width="30.0" height="208.0" data-name="GPT-o3 · run-to-run disagreement" data-color="#c8d2cd" data-val="20.2% of predictions change"/>
+      <path class="mark" d="M 492.7 246.0 L 492.7 55.0 Q 492.7 51.0 496.7 51.0 L 518.7 51.0 Q 522.7 51.0 522.7 55.0 L 522.7 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="507.7" y="45.0" text-anchor="middle">37.5</text>
+      <rect class="hit" x="492.7" y="38.0" width="30.0" height="208.0" data-name="GPT-o3 · original vs. Mixed rewrite" data-color="#9d162e" data-val="37.5% of predictions change"/>
+      <text class="group-label" x="490.7" y="265.0" text-anchor="middle">GPT-o3</text>
+      <path class="mark" d="M 568.0 246.0 L 568.0 197.0 Q 568.0 193.0 572.0 193.0 L 594.0 193.0 Q 598.0 193.0 598.0 197.0 L 598.0 246.0 Z" fill="#c8d2cd"/>
+      <text class="val-label" x="583.0" y="187.0" text-anchor="middle">10.2</text>
+      <rect class="hit" x="568.0" y="38.0" width="30.0" height="208.0" data-name="Gemini-2.5-Flash-Lite · run-to-run disagreement" data-color="#c8d2cd" data-val="10.2% of predictions change"/>
+      <path class="mark" d="M 602.0 246.0 L 602.0 70.1 Q 602.0 66.1 606.0 66.1 L 628.0 66.1 Q 632.0 66.1 632.0 70.1 L 632.0 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="617.0" y="60.1" text-anchor="middle">34.6</text>
+      <rect class="hit" x="602.0" y="38.0" width="30.0" height="208.0" data-name="Gemini-2.5-Flash-Lite · original vs. Mixed rewrite" data-color="#9d162e" data-val="34.6% of predictions change"/>
+      <text class="group-label" x="600.0" y="265.0" text-anchor="middle"><tspan x="600.0" dy="0">Gemini-2.5</tspan><tspan x="600.0" dy="14">Flash-Lite</tspan></text>
+      <path class="mark" d="M 677.3 246.0 L 677.3 236.5 Q 677.3 232.5 681.3 232.5 L 703.3 232.5 Q 707.3 232.5 707.3 236.5 L 707.3 246.0 Z" fill="#c8d2cd"/>
+      <text class="val-label" x="692.3" y="226.5" text-anchor="middle">2.6</text>
+      <rect class="hit" x="677.3" y="38.0" width="30.0" height="208.0" data-name="Qwen3-Next-80B · run-to-run disagreement" data-color="#c8d2cd" data-val="2.6% of predictions change"/>
+      <path class="mark" d="M 711.3 246.0 L 711.3 140.3 Q 711.3 136.3 715.3 136.3 L 737.3 136.3 Q 741.3 136.3 741.3 140.3 L 741.3 246.0 Z" fill="#9d162e"/>
+      <text class="val-label hi" x="726.3" y="130.3" text-anchor="middle">21.1</text>
+      <rect class="hit" x="711.3" y="38.0" width="30.0" height="208.0" data-name="Qwen3-Next-80B · original vs. Mixed rewrite" data-color="#9d162e" data-val="21.1% of predictions change"/>
+      <text class="group-label" x="709.3" y="265.0" text-anchor="middle"><tspan x="709.3" dy="0">Qwen3-Next</tspan><tspan x="709.3" dy="14">80B</tspan></text>
+      <text class="axis-title" transform="translate(11,142) rotate(-90)" text-anchor="middle">Accuracy (%)</text>
+      <text class="axis-title" transform="translate(403,142) rotate(-90)" text-anchor="middle">Predictions that change (%)</text>
+  </svg></div>
+  <figcaption>Red figures are the accuracy drops. Rewrite-induced flips exceed decoding noise by 17&ndash;24 points for every model. Bars start at zero.</figcaption>
+</figure>
+<!--/CHART:invariance-gap-->
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="h2row"><span class="no">03</span><h2>Method</h2></div>
+    <p class="lead reveal">
+      Equivalent rewrites change the words, not the truth table. LoGIST compiles each problem into a canonical graph of that truth table and lets the LLM attend to it.
+    </p>
+
+    <div class="thm reveal">
+      <span class="thm-tag">Step 1</span>
+      <h4>Compile the problem into an ROBDD <span class="qual">(canonical structure)</span></h4>
+      <div class="split">
+        <div>
+          <p>An ROBDD is a rooted DAG for a Boolean function: each internal node tests one fact, with a high edge for true and a low edge for false.</p>
+          <p>Under a fixed variable order, <b>logically equivalent formulas compile to the same ROBDD</b>, so every rewrite of a problem gets an identical logic input.</p>
+        </div>
+        <div>
+          <img src="static/fig-robdd.png" alt="ROBDD for the function (x1 or x2) and x3: x1 is the root, its low edge goes to x2 and its high edge to x3; x3's high edge reaches terminal 1.">
+          <p class="minicap">ROBDD of <span class="math">(x<sub>1</sub> &or; x<sub>2</sub>) &and; x<sub>3</sub></span> with order <span class="math">x<sub>1</sub> &#8826; x<sub>2</sub> &#8826; x<sub>3</sub></span>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col reveal">
+      <div class="thm">
+        <span class="thm-tag">Step 2</span>
+        <h4>Encode the diagram <span class="qual">(contrastive logic encoder)</span></h4>
+        <p>Starting from the token embeddings of each node&rsquo;s facts, the encoder passes gated messages along high and low edges in topological order. Contrastive pretraining on structure-only signatures teaches it logical form rather than topic.</p>
+      </div>
+      <div class="thm thm-ours">
+        <span class="thm-tag">Step 3</span>
+        <h4>Fuse into the LLM <span class="qual">(gated cross-attention)</span></h4>
+        <p>At selected decoder layers, the LLM&rsquo;s hidden states attend to the logic embedding, and a learnable tanh gate sets how much of it enters the residual stream.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt">
+  <div class="wrap">
+    <div class="h2row"><span class="no">04</span><h2>Results</h2></div>
+    <p class="lead reveal">
+      Trained only on implication-form problems, LoGIST is more consistent under rewrites and more accurate on unseen forms and ProverQA, for every training recipe.
+    </p>
+
+<!--CHART:consistency-->
+<figure class="chart reveal">
+  <div class="chart-head">
+    <p class="chart-title">Fewer decision flips under every training recipe</p>
+    <p class="chart-sub">Share of problems whose prediction changes between the original and a rewrite, averaged over the four rewrites. Llama-3.1-8B-Ins, three runs each.</p>
+  </div>
+  <div class="legend"><span><i style="background:#8c9a93"></i>Standard training</span><span><i style="background:#00693e"></i>With LoGIST</span></div>
+  <div class="plotwrap"><svg class="plot" viewBox="0 0 780 224" role="img" aria-label="Mean logic inconsistency falls from 20.3 to 15.8 percent with SFT, from 31.0 to 15.3 with PPO and from 35.6 to 19.8 with GRPO.">
+      <line class="tick-line" x1="150.0" y1="24.0" x2="150.0" y2="176.0"/>
+      <text class="tick-label" x="150.0" y="192.0" text-anchor="middle">10%</text>
+      <line class="tick-line" x1="303.3" y1="24.0" x2="303.3" y2="176.0"/>
+      <text class="tick-label" x="303.3" y="192.0" text-anchor="middle">20%</text>
+      <line class="tick-line" x1="456.7" y1="24.0" x2="456.7" y2="176.0"/>
+      <text class="tick-label" x="456.7" y="192.0" text-anchor="middle">30%</text>
+      <line class="tick-line" x1="610.0" y1="24.0" x2="610.0" y2="176.0"/>
+      <text class="tick-label" x="610.0" y="192.0" text-anchor="middle">40%</text>
+      <text class="group-label" x="132.0" y="54.0" text-anchor="end">SFT</text>
+      <line class="connector" x1="238.9" y1="50.0" x2="307.2" y2="50.0"/>
+      <circle class="mark" cx="307.2" cy="50.0" r="6.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <text class="val-label" x="307.2" y="36.0" text-anchor="middle">20.3</text>
+      <circle class="hit" cx="307.2" cy="50.0" r="14" data-name="SFT (Llama-3.1-8B-Ins)" data-color="#8c9a93" data-val="mean inconsistency 20.3% · per&nbsp;rewrite&nbsp;25.7&nbsp;/&nbsp;18.4&nbsp;/&nbsp;17.9&nbsp;/&nbsp;19.0"/>
+      <circle class="mark" cx="238.9" cy="50.0" r="6.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <text class="val-label hi" x="238.9" y="36.0" text-anchor="middle">15.8</text>
+      <circle class="hit" cx="238.9" cy="50.0" r="14" data-name="SFT + LoGIST" data-color="#00693e" data-val="mean inconsistency 15.8% · per&nbsp;rewrite&nbsp;20.1&nbsp;/&nbsp;14.2&nbsp;/&nbsp;13.1&nbsp;/&nbsp;15.8"/>
+      <text class="gain-label" x="632.0" y="54.0">1.3&#215; fewer flips</text>
+      <text class="group-label" x="132.0" y="108.0" text-anchor="end">PPO</text>
+      <line class="connector" x1="230.5" y1="104.0" x2="471.2" y2="104.0"/>
+      <circle class="mark" cx="471.2" cy="104.0" r="6.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <text class="val-label" x="471.2" y="90.0" text-anchor="middle">31.0</text>
+      <circle class="hit" cx="471.2" cy="104.0" r="14" data-name="PPO (Llama-3.1-8B-Ins)" data-color="#8c9a93" data-val="mean inconsistency 31.0% · per&nbsp;rewrite&nbsp;31.5&nbsp;/&nbsp;29.7&nbsp;/&nbsp;32.0&nbsp;/&nbsp;30.6"/>
+      <circle class="mark" cx="230.5" cy="104.0" r="6.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <text class="val-label hi" x="230.5" y="90.0" text-anchor="middle">15.3</text>
+      <circle class="hit" cx="230.5" cy="104.0" r="14" data-name="PPO + LoGIST" data-color="#00693e" data-val="mean inconsistency 15.3% · per&nbsp;rewrite&nbsp;15.3&nbsp;/&nbsp;15.9&nbsp;/&nbsp;15.9&nbsp;/&nbsp;13.9"/>
+      <text class="gain-label" x="632.0" y="108.0">2.0&#215; fewer flips</text>
+      <text class="group-label" x="132.0" y="162.0" text-anchor="end">GRPO</text>
+      <line class="connector" x1="299.5" y1="158.0" x2="542.5" y2="158.0"/>
+      <circle class="mark" cx="542.5" cy="158.0" r="6.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <text class="val-label" x="542.5" y="144.0" text-anchor="middle">35.6</text>
+      <circle class="hit" cx="542.5" cy="158.0" r="14" data-name="GRPO (Llama-3.1-8B-Ins)" data-color="#8c9a93" data-val="mean inconsistency 35.6% · per&nbsp;rewrite&nbsp;38.1&nbsp;/&nbsp;32.5&nbsp;/&nbsp;34.7&nbsp;/&nbsp;37.1"/>
+      <circle class="mark" cx="299.5" cy="158.0" r="6.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <text class="val-label hi" x="299.5" y="144.0" text-anchor="middle">19.8</text>
+      <circle class="hit" cx="299.5" cy="158.0" r="14" data-name="GRPO + LoGIST" data-color="#00693e" data-val="mean inconsistency 19.8% · per&nbsp;rewrite&nbsp;19.9&nbsp;/&nbsp;20.1&nbsp;/&nbsp;22.4&nbsp;/&nbsp;16.6"/>
+      <text class="gain-label" x="632.0" y="162.0">1.8&#215; fewer flips</text>
+      <text class="axis-title" x="380.0" y="214.0" text-anchor="middle">Logic inconsistency (%), mean over the four rewrites  &#183;  lower is better</text>
+  </svg></div>
+  <figcaption>Every rewrite is a logical form unseen in training. The reduction is largest under PPO and GRPO, where the baseline is least consistent.</figcaption>
+</figure>
+<!--/CHART:consistency-->
+
+<!--CHART:generalization-->
+<figure class="chart reveal">
+  <div class="chart-head">
+    <p class="chart-title">Higher accuracy on logical forms never seen in training</p>
+    <p class="chart-sub">Left: mean accuracy over the four rewritten evaluation sets. Right: accuracy on ProverQA with the same synthetic-trained encoder.</p>
+  </div>
+  <div class="legend"><span><i style="background:#8c9a93"></i>Standard training</span><span><i style="background:#00693e"></i>With LoGIST</span></div>
+  <div class="plotwrap"><svg class="plot" viewBox="0 0 780 314" role="img" aria-label="Every LoGIST point lies to the right of its baseline. On unseen logical forms the gains range from 1.8 to 4.6 points; on ProverQA from 1.4 to 4.2 points.">
+      <text class="panel-title" x="140.0" y="20.0">Unseen logical forms</text>
+      <line class="tick-line" x1="162.3" y1="32.0" x2="162.3" y2="268.0"/>
+      <text class="tick-label" x="162.3" y="284.0" text-anchor="middle">56</text>
+      <line class="tick-line" x1="251.5" y1="32.0" x2="251.5" y2="268.0"/>
+      <text class="tick-label" x="251.5" y="284.0" text-anchor="middle">60</text>
+      <line class="tick-line" x1="340.8" y1="32.0" x2="340.8" y2="268.0"/>
+      <text class="tick-label" x="340.8" y="284.0" text-anchor="middle">64</text>
+      <line class="tick-line" x1="430.0" y1="32.0" x2="430.0" y2="268.0"/>
+      <text class="tick-label" x="430.0" y="284.0" text-anchor="middle">68</text>
+      <text class="panel-title" x="480.0" y="20.0">ProverQA</text>
+      <line class="tick-line" x1="502.3" y1="32.0" x2="502.3" y2="268.0"/>
+      <text class="tick-label" x="502.3" y="284.0" text-anchor="middle">56</text>
+      <line class="tick-line" x1="591.5" y1="32.0" x2="591.5" y2="268.0"/>
+      <text class="tick-label" x="591.5" y="284.0" text-anchor="middle">60</text>
+      <line class="tick-line" x1="680.8" y1="32.0" x2="680.8" y2="268.0"/>
+      <text class="tick-label" x="680.8" y="284.0" text-anchor="middle">64</text>
+      <line class="tick-line" x1="770.0" y1="32.0" x2="770.0" y2="268.0"/>
+      <text class="tick-label" x="770.0" y="284.0" text-anchor="middle">68</text>
+      <text class="row-head" x="126.0" y="50.0" text-anchor="end">LLAMA-3.1-8B-INS</text>
+      <text class="group-label" x="126.0" y="76.0" text-anchor="end">SFT</text>
+      <text class="group-label" x="126.0" y="104.0" text-anchor="end">PPO</text>
+      <text class="group-label" x="126.0" y="132.0" text-anchor="end">GRPO</text>
+      <text class="row-head" x="126.0" y="170.0" text-anchor="end">QWEN2.5-3B-INS</text>
+      <text class="group-label" x="126.0" y="196.0" text-anchor="end">SFT</text>
+      <text class="group-label" x="126.0" y="224.0" text-anchor="end">PPO</text>
+      <text class="group-label" x="126.0" y="252.0" text-anchor="end">GRPO</text>
+      <line class="connector" x1="295.6" y1="72.0" x2="336.3" y2="72.0"/>
+      <circle class="mark" cx="295.6" cy="72.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="295.6" cy="72.0" r="12" data-name="Llama-3.1-8B-Ins · SFT" data-color="#8c9a93" data-val="Unseen logical forms: 62.0"/>
+      <circle class="mark" cx="336.3" cy="72.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="336.3" cy="72.0" r="12" data-name="Llama-3.1-8B-Ins · SFT + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 63.8"/>
+      <text class="gain-label" x="347.3" y="76.0">+1.8</text>
+      <line class="connector" x1="275.5" y1="100.0" x2="362.5" y2="100.0"/>
+      <circle class="mark" cx="275.5" cy="100.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="275.5" cy="100.0" r="12" data-name="Llama-3.1-8B-Ins · PPO" data-color="#8c9a93" data-val="Unseen logical forms: 61.1"/>
+      <circle class="mark" cx="362.5" cy="100.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="362.5" cy="100.0" r="12" data-name="Llama-3.1-8B-Ins · PPO + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 65.0"/>
+      <text class="gain-label" x="373.5" y="104.0">+3.9</text>
+      <line class="connector" x1="277.7" y1="128.0" x2="379.8" y2="128.0"/>
+      <circle class="mark" cx="277.7" cy="128.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="277.7" cy="128.0" r="12" data-name="Llama-3.1-8B-Ins · GRPO" data-color="#8c9a93" data-val="Unseen logical forms: 61.2"/>
+      <circle class="mark" cx="379.8" cy="128.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="379.8" cy="128.0" r="12" data-name="Llama-3.1-8B-Ins · GRPO + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 65.8"/>
+      <text class="gain-label" x="390.8" y="132.0">+4.6</text>
+      <line class="connector" x1="248.2" y1="192.0" x2="302.3" y2="192.0"/>
+      <circle class="mark" cx="248.2" cy="192.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="248.2" cy="192.0" r="12" data-name="Qwen2.5-3B-Ins · SFT" data-color="#8c9a93" data-val="Unseen logical forms: 59.9"/>
+      <circle class="mark" cx="302.3" cy="192.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="302.3" cy="192.0" r="12" data-name="Qwen2.5-3B-Ins · SFT + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 62.3"/>
+      <text class="gain-label" x="313.3" y="196.0">+2.4</text>
+      <line class="connector" x1="324.0" y1="220.0" x2="382.0" y2="220.0"/>
+      <circle class="mark" cx="324.0" cy="220.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="324.0" cy="220.0" r="12" data-name="Qwen2.5-3B-Ins · PPO" data-color="#8c9a93" data-val="Unseen logical forms: 63.3"/>
+      <circle class="mark" cx="382.0" cy="220.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="382.0" cy="220.0" r="12" data-name="Qwen2.5-3B-Ins · PPO + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 65.9"/>
+      <text class="gain-label" x="393.0" y="224.0">+2.6</text>
+      <line class="connector" x1="200.8" y1="248.0" x2="267.7" y2="248.0"/>
+      <circle class="mark" cx="200.8" cy="248.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="200.8" cy="248.0" r="12" data-name="Qwen2.5-3B-Ins · GRPO" data-color="#8c9a93" data-val="Unseen logical forms: 57.7"/>
+      <circle class="mark" cx="267.7" cy="248.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="267.7" cy="248.0" r="12" data-name="Qwen2.5-3B-Ins · GRPO + LoGIST" data-color="#00693e" data-val="Unseen logical forms: 60.7"/>
+      <text class="gain-label" x="278.7" y="252.0">+3.0</text>
+      <line class="connector" x1="587.1" y1="72.0" x2="676.3" y2="72.0"/>
+      <circle class="mark" cx="587.1" cy="72.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="587.1" cy="72.0" r="12" data-name="Llama-3.1-8B-Ins · SFT" data-color="#8c9a93" data-val="ProverQA: 59.8"/>
+      <circle class="mark" cx="676.3" cy="72.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="676.3" cy="72.0" r="12" data-name="Llama-3.1-8B-Ins · SFT + LoGIST" data-color="#00693e" data-val="ProverQA: 63.8"/>
+      <text class="gain-label" x="687.3" y="76.0">+4.0</text>
+      <line class="connector" x1="520.2" y1="100.0" x2="596.0" y2="100.0"/>
+      <circle class="mark" cx="520.2" cy="100.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="520.2" cy="100.0" r="12" data-name="Llama-3.1-8B-Ins · PPO" data-color="#8c9a93" data-val="ProverQA: 56.8"/>
+      <circle class="mark" cx="596.0" cy="100.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="596.0" cy="100.0" r="12" data-name="Llama-3.1-8B-Ins · PPO + LoGIST" data-color="#00693e" data-val="ProverQA: 60.2"/>
+      <text class="gain-label" x="607.0" y="104.0">+3.4</text>
+      <line class="connector" x1="649.5" y1="128.0" x2="707.5" y2="128.0"/>
+      <circle class="mark" cx="649.5" cy="128.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="649.5" cy="128.0" r="12" data-name="Llama-3.1-8B-Ins · GRPO" data-color="#8c9a93" data-val="ProverQA: 62.6"/>
+      <circle class="mark" cx="707.5" cy="128.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="707.5" cy="128.0" r="12" data-name="Llama-3.1-8B-Ins · GRPO + LoGIST" data-color="#00693e" data-val="ProverQA: 65.2"/>
+      <text class="gain-label" x="718.5" y="132.0">+2.6</text>
+      <line class="connector" x1="551.4" y1="192.0" x2="645.1" y2="192.0"/>
+      <circle class="mark" cx="551.4" cy="192.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="551.4" cy="192.0" r="12" data-name="Qwen2.5-3B-Ins · SFT" data-color="#8c9a93" data-val="ProverQA: 58.2"/>
+      <circle class="mark" cx="645.1" cy="192.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="645.1" cy="192.0" r="12" data-name="Qwen2.5-3B-Ins · SFT + LoGIST" data-color="#00693e" data-val="ProverQA: 62.4"/>
+      <text class="gain-label" x="656.1" y="196.0">+4.2</text>
+      <line class="connector" x1="578.2" y1="220.0" x2="609.4" y2="220.0"/>
+      <circle class="mark" cx="578.2" cy="220.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="578.2" cy="220.0" r="12" data-name="Qwen2.5-3B-Ins · PPO" data-color="#8c9a93" data-val="ProverQA: 59.4"/>
+      <circle class="mark" cx="609.4" cy="220.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="609.4" cy="220.0" r="12" data-name="Qwen2.5-3B-Ins · PPO + LoGIST" data-color="#00693e" data-val="ProverQA: 60.8"/>
+      <text class="gain-label" x="620.4" y="224.0">+1.4</text>
+      <line class="connector" x1="591.5" y1="248.0" x2="627.2" y2="248.0"/>
+      <circle class="mark" cx="591.5" cy="248.0" r="5.5" fill="#8c9a93" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="591.5" cy="248.0" r="12" data-name="Qwen2.5-3B-Ins · GRPO" data-color="#8c9a93" data-val="ProverQA: 60.0"/>
+      <circle class="mark" cx="627.2" cy="248.0" r="5.5" fill="#00693e" stroke="#fff" stroke-width="2"/>
+      <circle class="hit" cx="627.2" cy="248.0" r="12" data-name="Qwen2.5-3B-Ins · GRPO + LoGIST" data-color="#00693e" data-val="ProverQA: 61.6"/>
+      <text class="gain-label" x="638.2" y="252.0">+1.6</text>
+      <text class="axis-title" x="455.0" y="304.0" text-anchor="middle">Accuracy (%)  &#183;  right is better</text>
+  </svg></div>
+  <figcaption>All twelve pairs move right. Gains on unseen forms are largest under RL (up to +4.6 for GRPO on Llama-3.1-8B). Per-dataset numbers, including FOLIO, are in the paper.</figcaption>
+</figure>
+<!--/CHART:generalization-->
+
+    <p class="more reveal">FOLIO results, per-rewrite tables, ablations and analysis are in the <a href="https://arxiv.org/abs/2610.25402">paper</a>.</p>
+  </div>
+</section>
+
+<section id="bibtex">
+  <div class="wrap">
+    <div class="h2row"><span class="no">05</span><h2>BibTeX</h2></div>
+<pre class="bibtex">@inproceedings{liu2026logist,
+  title     = {When Form Changes but Logic Doesn't: Building Logic-invariant
+               {LLMs} through Logical Structure},
+  author    = {Liu, Xuyuan and Dong, Xinshuai and Chen, Elynn and Yan, Yujun},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>
+      Page template adapted from the <a href="https://xiyuanyang45.github.io/WMRL/">WMRL project page</a>,
+      released under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license.
+    </p>
+  </div>
+</footer>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+
+</body>
+</html>

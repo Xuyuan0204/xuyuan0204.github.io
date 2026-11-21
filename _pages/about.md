@@ -41,6 +41,8 @@ My research focuses on **the science of Language Models**, particularly on under
 
 *NeurIPS 2026*
 
+[Paper](https://arxiv.org/abs/2610.25402) \| [Project Page](LoGIST/)
+
 </div>
 </div>
 
