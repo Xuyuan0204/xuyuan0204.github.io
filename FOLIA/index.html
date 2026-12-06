@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FOLIA &mdash; Mitigating Early-Turn Credit Failure in Agentic RL</title>
+<meta name="description" content="FOLIA is a rollout-free plug-in for agentic RL that fixes unreliable early-turn credit by fusing each turn's counterfactual local influence with terminal hindsight, then redistributing the base algorithm's advantages.">
+
+<meta property="og:title" content="Mitigating Early-Turn Credit Failure in Agentic RL via Rollout-Free Reattribution">
+<meta property="og:description" content="Early turns get the least reliable credit in agentic RL. FOLIA reattributes credit inside trajectories already sampled, with no extra rollouts, and improves GRPO, IGPO, HCAPO and GiGPO on search QA and WebShop.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xuyuan0204.github.io/FOLIA/">
+<meta property="og:image" content="https://xuyuan0204.github.io/FOLIA/static/fig-pipeline.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <span class="mark">FOLIA</span>
+    <span class="links">
+      <a href="#overview">Overview</a>
+      <a href="#problem">Problem</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#bibtex">BibTeX</a>
+    </span>
+  </div>
+</nav>
+
+<header>
+  <div class="wrap">
+    <span class="badge">
+      <span class="dot"></span>
+      Preprint &middot; arXiv coming soon
+    </span>
+
+    <h1 class="title long">Mitigating <span class="nw">Early-Turn</span> Credit Failure in Agentic RL via <span class="accent"><span class="nw">Rollout-Free</span> Reattribution</span></h1>
+
+    <p class="authors">
+      <span class="au"><a href="https://xuyuan0204.github.io/">Xuyuan Liu</a><sup>1,2&dagger;</sup>,</span>
+      <span class="au">Yeon Seonwoo<sup>2</sup>,</span>
+      <span class="au">Limeng Cui<sup>2</sup>,</span>
+      <span class="au">Tianyu Cao<sup>2</sup>,</span>
+      <span class="au">Duanshun Li<sup>2</sup>,</span>
+      <span class="au">Zhenyu Liao<sup>2</sup>,</span>
+      <span class="au">Sheikh Muhammad Sarwar<sup>2</sup>,</span>
+      <span class="au">Haiyang Zhang<sup>2</sup>,</span>
+      <span class="au"><a href="https://sites.google.com/view/yujunyan">Yujun Yan</a><sup>1</sup></span>
+    </p>
+    <p class="affil">
+      <span class="au"><sup>1</sup>Dartmouth College</span>
+      <span class="au"><sup>2</sup>Amazon</span>
+    </p>
+    <p class="note">
+      <sup>&dagger;</sup>Work done during an internship at Amazon.
+    </p>
+
+    <div class="logos">
+      <img class="logo-wordmark" src="static/logo-dartmouth.png" alt="Dartmouth">
+      <img class="logo-stacked" src="static/logo-primevideo.png" alt="Amazon Prime Video">
+    </div>
+
+    <div class="buttons">
+      <span class="btn btn-arxiv soon" aria-disabled="true" title="arXiv version not live yet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h8l6 6v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M13 3v6h6"/><path d="m8.5 12.5 4 5"/><path d="m12.5 12.5-4 5"/><path d="M15 17.5h.01"/></svg>
+        arXiv
+        <span class="tag-soon">Soon</span>
+      </span>
+      <span class="btn btn-pdf soon" aria-disabled="true" title="PDF not live yet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7.5 10 4.5 4.5L16.5 10"/><path d="M4.5 20h15"/></svg>
+        Paper (PDF)
+        <span class="tag-soon">Soon</span>
+      </span>
+      <a class="btn btn-github" href="https://anonymous.4open.science/r/EarlyStepRelocation-AAFB">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.9 18.3 5.2 18.3 5.2c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></svg>
+        Code
+      </a>
+      <a class="btn btn-cite" href="#bibtex">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M19 7h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></svg>
+        BibTeX
+      </a>
+    </div>
+  </div>
+</header>
+
+<section class="teaser">
+  <div class="wrap">
+    <figure class="reveal">
+      <div class="figscroll"><img src="static/fig-pipeline.jpg" alt="FOLIA pipeline: for each sampled trajectory, local influence and hindsight scores are computed per turn and fused by a confidence gate to turn the original advantages into new ones with lower credit error."></div>
+      <figcaption>
+        <span class="fignum">Fig. 1</span><b>FOLIA reattributes credit inside trajectories the base algorithm already sampled.</b>
+        <b>Local influence</b> measures how much the environment&rsquo;s response to a turn shifts the next action (by ablating that response); <b>hindsight</b> measures how the turn changes the likelihood of the final answer.
+        A <b>confidence-gated fusion</b> redistributes the base advantages across turns, with no extra rollouts.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="wrap">
+    <div class="h2row"><span class="no">01</span><h2>Overview</h2></div>
+    <div class="abstract reveal">
+      <p class="lead">An LLM agent acts for many turns, then gets one bit at the end: right or wrong. RL must turn that bit into credit for every turn, and it does worst on the early turns that set the course of the trajectory.</p>
+
+      <p>Critic-free methods estimate turn credit from sampled continuations or from the final answer, and both break down early. <b>Monte Carlo estimates</b> drown in sampling noise: their signal-to-noise ratio decays exponentially with the hard steps still ahead. <b>Outcome-anchored surrogates</b> such as IGPO and HCAPO avoid the noise but rely on the weak link between an early action and a distant answer, so their error also peaks at the first turn.</p>
+
+      <p><b>FOLIA</b> (Fusing Terminal Outcomes and Local Influence for Credit ReAttribution) combines two rollout-free signals: <b>local influence</b>, how much the environment&rsquo;s response to a turn changed the agent&rsquo;s next action, and <b>terminal hindsight</b>, whether the turn made the final answer more likely. A <b>confidence gate</b> fuses them to redistribute the base algorithm&rsquo;s advantages. FOLIA adds 3.5&ndash;5.2% to a training step and improves GRPO, IGPO, HCAPO and GiGPO as a plug-in.</p>
+    </div>
+  </div>
+</section>
+
+<section id="problem" class="alt">
+  <div class="wrap">
+    <div class="h2row"><span class="no">02</span><h2>Early-turn credit failure</h2></div>
+    <p class="lead reveal">
+      Turn credit is the change in success probability that a turn causes. Estimating it from samples is unbiased and, early in a long trajectory, almost useless.
+    </p>
+
+    <div class="thm thm-ours reveal">
+      <span class="thm-tag">Proposition 2</span>
+      <h4>Early-turn SNR collapse</h4>
+      <div class="eq"><img src="static/eq-prop.svg" style="width:175px" alt="SNR_t is at most 2 times the square root of K times e to the minus lambda h over 2"></div>
+      <p>If at least <span class="math">h</span> bottlenecks of average difficulty at least <span class="math">&lambda;</span> remain both before and after a turn, the signal-to-noise ratio of its <span class="math">K</span>-rollout Monte Carlo credit decays exponentially in <span class="math">h</span>. Keeping it fixed costs <b>exponentially many rollouts</b>.</p>
+    </div>
+
+    <div class="two-col reveal">
+      <div class="card">
+        <span class="tag">Monte Carlo credit</span>
+        <h4>Too noisy early</h4>
+        <div class="cardfig"><img src="static/fig-mc-snr.png" alt="Violin plots of inverse SNR per turn at training steps 40 and 60: the means stay near 0.4 for turns 1 to 3 and fall to about 0.2 at turn 4."></div>
+        <p>Unbiased, but with <span class="math">K = 8</span> rollouts the inverse SNR is highest at the early turns.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Outcome-anchored credit</span>
+        <h4>Too indirect early</h4>
+        <div class="cardfig"><img src="static/fig-outcome-error.png" alt="Bar chart of mean absolute credit error per turn for GRPO, IGPO and HCAPO: IGPO falls from 0.49 at turn 1 to 0.33 at turn 4, and HCAPO from 0.33 to 0.25."></div>
+        <p>No sampling noise, but IGPO and HCAPO are still least accurate at turn 1.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="h2row"><span class="no">03</span><h2>Method</h2></div>
+    <p class="lead reveal">
+      If the outcome is too far away to judge an early turn, look at the very next turn instead, and let the outcome decide only the direction.
+    </p>
+
+    <div class="two-col reveal">
+      <div class="thm">
+        <span class="thm-tag">Signal 1</span>
+        <h4>Local influence <span class="qual">(counterfactual ablation)</span></h4>
+        <p>How much the next action depends on the environment&rsquo;s response <span class="math">e<sub>t</sub></span>, found by replacing it with an empty result <span class="math">&empty;</span>:</p>
+        <div class="eq"><img src="static/eq-delta.svg" style="width:354px" alt="delta_t equals the average over tokens of r_t+1 of the log ratio between the old policy's likelihood given the factual context and given the context with e_t ablated"></div>
+        <p>It measures <b>influence, not value</b>: a misleading result can steer the agent strongly the wrong way.</p>
+      </div>
+      <div class="thm">
+        <span class="thm-tag">Signal 2</span>
+        <h4>Terminal hindsight <span class="qual">(outcome anchor)</span></h4>
+        <p>Whether the turn made the trajectory&rsquo;s own final answer <span class="math">y</span> more likely, by teacher-forcing <span class="math">y</span> after each prefix:</p>
+        <div class="eq"><img src="static/eq-eta.svg" style="width:433px" alt="v_t equals the average log-likelihood of the answer tokens given the context after turn t; eta_t equals v_t minus v_t-1"></div>
+        <p>It tracks the <b>direction</b> of credit well above chance, but not its size.</p>
+      </div>
+    </div>
+
+    <div class="thm thm-ours reveal">
+      <span class="thm-tag">Fusion</span>
+      <h4>Confidence-gated credit redistribution <span class="qual">(FOLIA)</span></h4>
+      <p>Local influence, as a normalised salience <span class="math">&delta;&#770;<sub>t</sub></span>, decides <b>how much</b> credit a turn deserves; hindsight decides <b>whether to boost it</b>, at most doubling its weight on successful trajectories:</p>
+      <div class="eq"><img src="static/eq-fuse.svg" style="width:447px" alt="u_t equals delta-hat_t times one plus s(tau) kappa_t times the indicator that eta_t is positive, with kappa_t equal to tanh of a times the absolute value of eta_t over 2"></div>
+      <p>Each base advantage is then rescaled by a softmax weight that preserves the total, and clipped near its original value. Both signals come from teacher-forced passes over trajectories the base algorithm already sampled, so FOLIA needs no extra rollouts and drops into GRPO, IGPO, HCAPO or GiGPO.</p>
+    </div>
+  </div>
+</section>
+
+<section id="results" class="alt">
+  <div class="wrap">
+    <div class="h2row"><span class="no">04</span><h2>Results</h2></div>
+    <p class="lead reveal">
+      As a plug-in, FOLIA raises the multi-hop average for every base method at both model sizes, with the largest gains on WebShop, where trajectories are longest.
+    </p>
+
+    <div class="tablebox reveal">
+      <p class="tabtitle" id="tab-main"><b>Table 1.</b> RL methods and their FOLIA-enhanced variants (shaded): token-level F1 on search QA, task score and success rate on WebShop.</p>
+<!--TABLE:main-->
+<div class="tablewrap">
+  <table aria-labelledby="tab-main">
+    <thead>
+      <tr><th class="method" rowspan="2">Method</th><th class="spangroup">Single-hop</th><th class="spangroup sep" colspan="5">Multi-hop</th><th class="spangroup sep" colspan="2">WebShop</th></tr>
+      <tr><th>PopQA</th><th class="sep">MuSiQue</th><th>2Wiki</th><th>HotpotQA</th><th>Bamboogle</th><th>Avg.</th><th class="sep">Score</th><th>Succ. Rate</th></tr>
+    </thead>
+    <tbody>
+      <tr class="grouphead"><td colspan="9">Qwen2.5-3B-Instruct</td></tr>
+      <tr><td class="method">Prompting</td><td>0.159</td><td class="sep">0.070</td><td>0.249</td><td>0.197</td><td>0.100</td><td>0.154</td><td class="sep">0.081</td><td>0.018</td></tr>
+      <tr class="pairstart"><td class="method">GRPO</td><td>0.476</td><td class="sep">0.254</td><td>0.473</td><td>0.495</td><td>0.495</td><td>0.429</td><td class="sep">0.774<span class="pm">&plusmn;0.007</span></td><td>0.510<span class="pm">&plusmn;0.028</span></td></tr>
+      <tr class="ours"><td class="method">GRPO+FOLIA</td><td><b>0.482</b></td><td class="sep"><b>0.269</b></td><td><b>0.490</b></td><td><b>0.514</b></td><td><b>0.537</b></td><td><b>0.453</b></td><td class="sep"><b>0.795</b><span class="pm">&plusmn;0.026</span></td><td><b>0.567</b><span class="pm">&plusmn;0.009</span></td></tr>
+      <tr class="pairstart"><td class="method">IGPO</td><td>0.474</td><td class="sep">0.261</td><td>0.477</td><td>0.501</td><td>0.502</td><td>0.435</td><td class="na sep">&mdash;</td><td class="na">&mdash;</td></tr>
+      <tr class="ours"><td class="method">IGPO+FOLIA</td><td><b>0.480</b></td><td class="sep"><b>0.280</b></td><td><b>0.492</b></td><td><b>0.517</b></td><td><b>0.539</b></td><td><b>0.457</b></td><td class="na sep">&mdash;</td><td class="na">&mdash;</td></tr>
+      <tr class="pairstart"><td class="method">HCAPO</td><td>0.452</td><td class="sep">0.240</td><td>0.473</td><td>0.496</td><td>0.472</td><td>0.420</td><td class="sep">0.782<span class="pm">&plusmn;0.017</span></td><td>0.589<span class="pm">&plusmn;0.020</span></td></tr>
+      <tr class="ours"><td class="method">HCAPO+FOLIA</td><td><b>0.465</b></td><td class="sep"><b>0.266</b></td><td><b>0.482</b></td><td><b>0.508</b></td><td><b>0.489</b></td><td><b>0.437</b></td><td class="sep"><b>0.835</b><span class="pm">&plusmn;0.017</span></td><td><b>0.606</b><span class="pm">&plusmn;0.018</span></td></tr>
+      <tr class="pairstart"><td class="method">GiGPO</td><td>0.479</td><td class="sep">0.272</td><td>0.481</td><td>0.504</td><td>0.511</td><td>0.442</td><td class="sep">0.831<span class="pm">&plusmn;0.011</span></td><td>0.573<span class="pm">&plusmn;0.033</span></td></tr>
+      <tr class="ours"><td class="method">GiGPO+FOLIA</td><td><b>0.484</b></td><td class="sep"><b>0.273</b></td><td><b>0.496</b></td><td><b>0.516</b></td><td><b>0.533</b></td><td><b>0.456</b></td><td class="sep"><b>0.852</b><span class="pm">&plusmn;0.008</span></td><td><b>0.648</b><span class="pm">&plusmn;0.039</span></td></tr>
+      <tr class="grouphead"><td colspan="9">Qwen2.5-7B-Instruct</td></tr>
+      <tr><td class="method">Prompting</td><td>0.198</td><td class="sep">0.095</td><td>0.264</td><td>0.244</td><td>0.310</td><td>0.228</td><td class="sep">0.059</td><td>0.016</td></tr>
+      <tr class="pairstart"><td class="method">GRPO</td><td>0.517</td><td class="sep">0.331</td><td>0.573</td><td>0.564</td><td>0.574</td><td>0.511</td><td class="sep">0.831<span class="pm">&plusmn;0.010</span></td><td>0.670<span class="pm">&plusmn;0.024</span></td></tr>
+      <tr class="ours"><td class="method">GRPO+FOLIA</td><td><b>0.520</b></td><td class="sep"><b>0.340</b></td><td><b>0.587</b></td><td><b>0.570</b></td><td><b>0.597</b></td><td><b>0.524</b></td><td class="sep"><b>0.857</b><span class="pm">&plusmn;0.007</span></td><td><b>0.697</b><span class="pm">&plusmn;0.004</span></td></tr>
+      <tr class="pairstart"><td class="method">IGPO</td><td>0.511</td><td class="sep">0.328</td><td>0.573</td><td>0.561</td><td>0.601</td><td>0.516</td><td class="na sep">&mdash;</td><td class="na">&mdash;</td></tr>
+      <tr class="ours"><td class="method">IGPO+FOLIA</td><td><b>0.517</b></td><td class="sep"><b>0.335</b></td><td><b>0.597</b></td><td><b>0.572</b></td><td><b>0.608</b></td><td><b>0.528</b></td><td class="na sep">&mdash;</td><td class="na">&mdash;</td></tr>
+      <tr class="pairstart"><td class="method">GiGPO</td><td>0.516</td><td class="sep">0.328</td><td>0.574</td><td>0.576</td><td>0.595</td><td>0.518</td><td class="sep">0.865<span class="pm">&plusmn;0.016</span></td><td>0.701<span class="pm">&plusmn;0.019</span></td></tr>
+      <tr class="ours"><td class="method">GiGPO+FOLIA</td><td>0.509</td><td class="sep"><b>0.339</b></td><td><b>0.579</b></td><td><b>0.588</b></td><td><b>0.599</b></td><td><b>0.527</b></td><td class="sep"><b>0.878</b><span class="pm">&plusmn;0.004</span></td><td><b>0.721</b><span class="pm">&plusmn;0.017</span></td></tr>
+    </tbody>
+  </table>
+</div>
+<!--/TABLE:main-->
+      <p class="tabnote"><b>Avg.</b>: mean of the four multi-hop benchmarks. <b>Bold</b>: FOLIA improves on its base method. IGPO is omitted on WebShop because it collapses beyond 10 turns.</p>
+    </div>
+
+<!--CHART:credit-error-->
+<figure class="chart reveal slim">
+  <div class="chart-head">
+    <p class="chart-title">Early-turn credit moves closer to the truth</p>
+    <p class="chart-sub">Mean absolute error of credit on the first two turns against a large-scale Monte Carlo reference, over 200 evaluation examples.</p>
+  </div>
+  <div class="legend"><span><i style="background:#267aba"></i>Base credit</span><span><i style="background:#00693e"></i>After FOLIA</span></div>
+  <div class="plotwrap"><svg class="plot" viewBox="0 0 780 240" role="img" aria-label="Grouped bars. GRPO error falls from 0.379 to 0.289, GiGPO from 0.306 to 0.278 and HCAPO from 0.300 to 0.271.">
+      <text class="gain-label" x="178.3" y="37.2" text-anchor="middle">−23.6%</text>
+      <text class="gain-label" x="415.0" y="97.1" text-anchor="middle">−9.2%</text>
+      <text class="gain-label" x="651.7" y="102.0" text-anchor="middle">−9.5%</text>
+      <line class="tick-line" x1="60.0" y1="210.0" x2="770.0" y2="210.0"/>
+      <text class="tick-label" x="52.0" y="214.0" text-anchor="end">0.20</text>
+      <line class="tick-line" x1="60.0" y1="169.0" x2="770.0" y2="169.0"/>
+      <text class="tick-label" x="52.0" y="173.0" text-anchor="end">0.25</text>
+      <line class="tick-line" x1="60.0" y1="128.0" x2="770.0" y2="128.0"/>
+      <text class="tick-label" x="52.0" y="132.0" text-anchor="end">0.30</text>
+      <line class="tick-line" x1="60.0" y1="87.0" x2="770.0" y2="87.0"/>
+      <text class="tick-label" x="52.0" y="91.0" text-anchor="end">0.35</text>
+      <line class="tick-line" x1="60.0" y1="46.0" x2="770.0" y2="46.0"/>
+      <text class="tick-label" x="52.0" y="50.0" text-anchor="end">0.40</text>
+      <line class="axis-line" x1="60.0" y1="210.0" x2="770.0" y2="210.0"/>
+      <path class="mark" d="M 123.3 210.0 L 123.3 67.2 Q 123.3 63.2 127.3 63.2 L 171.3 63.2 Q 175.3 63.2 175.3 67.2 L 175.3 210.0 Z" fill="#267aba"/>
+      <text class="val-label" x="149.3" y="57.2" text-anchor="middle">0.379</text>
+      <rect class="hit" x="123.3" y="46.0" width="52.0" height="164.0" data-name="GRPO · base credit" data-color="#267aba" data-val="early-turn credit error 0.379"/>
+      <path class="mark" d="M 181.3 210.0 L 181.3 141.0 Q 181.3 137.0 185.3 137.0 L 229.3 137.0 Q 233.3 137.0 233.3 141.0 L 233.3 210.0 Z" fill="#00693e"/>
+      <text class="val-label hi" x="207.3" y="131.0" text-anchor="middle">0.289</text>
+      <rect class="hit" x="181.3" y="46.0" width="52.0" height="164.0" data-name="GRPO · after FOLIA" data-color="#00693e" data-val="early-turn credit error 0.289"/>
+      <text class="group-label" x="178.3" y="229.0" text-anchor="middle">GRPO</text>
+      <path class="mark" d="M 360.0 210.0 L 360.0 127.1 Q 360.0 123.1 364.0 123.1 L 408.0 123.1 Q 412.0 123.1 412.0 127.1 L 412.0 210.0 Z" fill="#267aba"/>
+      <text class="val-label" x="386.0" y="117.1" text-anchor="middle">0.306</text>
+      <rect class="hit" x="360.0" y="46.0" width="52.0" height="164.0" data-name="GiGPO · base credit" data-color="#267aba" data-val="early-turn credit error 0.306"/>
+      <path class="mark" d="M 418.0 210.0 L 418.0 150.0 Q 418.0 146.0 422.0 146.0 L 466.0 146.0 Q 470.0 146.0 470.0 150.0 L 470.0 210.0 Z" fill="#00693e"/>
+      <text class="val-label hi" x="444.0" y="140.0" text-anchor="middle">0.278</text>
+      <rect class="hit" x="418.0" y="46.0" width="52.0" height="164.0" data-name="GiGPO · after FOLIA" data-color="#00693e" data-val="early-turn credit error 0.278"/>
+      <text class="group-label" x="415.0" y="229.0" text-anchor="middle">GiGPO</text>
+      <path class="mark" d="M 596.7 210.0 L 596.7 132.0 Q 596.7 128.0 600.7 128.0 L 644.7 128.0 Q 648.7 128.0 648.7 132.0 L 648.7 210.0 Z" fill="#267aba"/>
+      <text class="val-label" x="622.7" y="122.0" text-anchor="middle">0.300</text>
+      <rect class="hit" x="596.7" y="46.0" width="52.0" height="164.0" data-name="HCAPO · base credit" data-color="#267aba" data-val="early-turn credit error 0.300"/>
+      <path class="mark" d="M 654.7 210.0 L 654.7 155.8 Q 654.7 151.8 658.7 151.8 L 702.7 151.8 Q 706.7 151.8 706.7 155.8 L 706.7 210.0 Z" fill="#00693e"/>
+      <text class="val-label hi" x="680.7" y="145.8" text-anchor="middle">0.271</text>
+      <rect class="hit" x="654.7" y="46.0" width="52.0" height="164.0" data-name="HCAPO · after FOLIA" data-color="#00693e" data-val="early-turn credit error 0.271"/>
+      <text class="group-label" x="651.7" y="229.0" text-anchor="middle">HCAPO</text>
+      <text class="axis-title" transform="translate(13,128) rotate(-90)" text-anchor="middle">Early-turn credit error</text>
+  </svg></div>
+  <figcaption>FOLIA cuts GRPO’s early-turn error by 23.6% and still removes about a tenth for GiGPO and HCAPO, which already refine credit beyond the trajectory level. The error axis starts at 0.2.</figcaption>
+</figure>
+<!--/CHART:credit-error-->
+
+    <figure class="panelfig slim reveal">
+      <div class="panels">
+        <div>
+          <img src="static/fig-train-3b.png" width="1400" height="1010" alt="WebShop task score over 150 training steps for Qwen2.5-3B-Instruct. GiGPO levels off near 0.6 after step 100; GiGPO with FOLIA keeps rising and ends above 0.7.">
+          <p class="minicap">(a) Qwen2.5-3B-Instruct with GiGPO</p>
+        </div>
+        <div>
+          <img src="static/fig-train-7b.png" width="1400" height="1010" alt="WebShop task score over 150 training steps for Qwen2.5-7B-Instruct. GRPO with FOLIA starts slower, pulls ahead of GRPO after step 100 and ends near 0.63 against 0.54.">
+          <p class="minicap">(b) Qwen2.5-7B-Instruct with GRPO</p>
+        </div>
+      </div>
+      <figcaption>
+        <span class="fignum">Fig. 2</span><b>FOLIA keeps improving after the base method plateaus.</b>
+        WebShop task score during training: GiGPO and GRPO level off around step 100, while the same runs with FOLIA keep rising and finish higher.
+      </figcaption>
+    </figure>
+
+    <p class="more reveal">Ablations, a worked example and overhead are in the paper.</p>
+  </div>
+</section>
+
+<section id="bibtex">
+  <div class="wrap">
+    <div class="h2row"><span class="no">05</span><h2>BibTeX</h2></div>
+<pre class="bibtex">@article{liu2026folia,
+  title   = {Mitigating Early-Turn Credit Failure in Agentic {RL} via
+             Rollout-Free Reattribution},
+  author  = {Liu, Xuyuan and Seonwoo, Yeon and Cui, Limeng and Cao, Tianyu and
+             Li, Duanshun and Liao, Zhenyu and Sarwar, Sheikh Muhammad and
+             Zhang, Haiyang and Yan, Yujun},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>
+      Page template adapted from the <a href="https://xiyuanyang45.github.io/WMRL/">WMRL project page</a>,
+      released under the <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a> license.
+    </p>
+  </div>
+</footer>
+
+<div id="tip" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+
+</body>
+</html>
