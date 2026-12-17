@@ -1,0 +1,14 @@
+{% assign item = include.item %}
+<li class="edu-item">
+    {% if item.logo %}
+    <img class="edu-logo" src="{{ item.logo | relative_url }}" alt="" width="42" height="42">
+    {% else %}
+    <span class="edu-logo" aria-hidden="true"><i class="fas fa-building-columns"></i></span>
+    {% endif %}
+    <div class="edu-body">
+        <div class="edu-school">{{ item.name }}</div>
+        {% if item.date %}<div class="edu-date">{{ item.date | replace: " - ", " – " }}</div>{% endif %}
+        {% if item.dept %}<div class="edu-degree">{{ item.dept }}</div>{% endif %}
+        {% if item.position %}<div class="edu-degree">{{ item.position }}</div>{% endif %}
+    </div>
+</li>

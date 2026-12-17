@@ -1,0 +1,63 @@
+{% assign profile = site.data.profile %}
+{% assign display = site.data.display.homepage %}
+{% assign count_news = site.news | size %}
+<div class="profile">
+    {% if profile.portrait_url %}
+    <div class="profile-portrait-wrap">
+        <img class="profile-portrait" src="{{ profile.portrait_url | relative_url }}" alt="Portrait of {{ profile.primary_name }}" width="216" height="216"{% if profile.portrait_caption %} title="{{ profile.portrait_caption | escape }}"{% endif %}>
+    </div>
+    {% endif %}
+
+    <div class="profile-id">
+        <h1 class="profile-name">{{ profile.primary_name }}</h1>
+        <p class="profile-role">
+            {% for position in profile.positions %}{{ position.name }}{% unless forloop.last %}<br>{% endunless %}{% endfor %}
+        </p>
+    </div>
+
+    <ul class="profile-meta">
+        {% if profile.location %}
+        <li><i class="fas fa-location-dot" aria-hidden="true"></i><span>{{ profile.location }}</span></li>
+        {% endif %}
+        {% if profile.email %}
+        <li><i class="fas fa-envelope" aria-hidden="true"></i><a class="profile-email" href="mailto:{{ profile.email }}">{{ profile.email | replace: "@", "<wbr>(at)" }}</a></li>
+        {% endif %}
+    </ul>
+
+    <div class="profile-links">
+        {% if profile.gscholar %}
+        {%- if profile.gscholar contains 'scholar.google' -%}
+        {%- assign gscholar_url = profile.gscholar -%}
+        {%- else -%}
+        {%- assign gscholar_url = 'https://scholar.google.com/citations?user=' | append: profile.gscholar -%}
+        {%- endif -%}
+        <a class="icon-btn" target="_blank" rel="noopener" href="{{ gscholar_url }}" title="Google Scholar" aria-label="Google Scholar"><i class="fab fa-google-scholar" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if profile.github %}
+        <a class="icon-btn" target="_blank" rel="noopener" href="https://github.com/{{ profile.github }}" title="GitHub" aria-label="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if profile.linkedin %}
+        <a class="icon-btn" target="_blank" rel="noopener" href="https://www.linkedin.com/in/{{ profile.linkedin }}" title="LinkedIn" aria-label="LinkedIn"><i class="fab fa-linkedin-in" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if profile.twitter %}
+        <a class="icon-btn" target="_blank" rel="noopener" href="https://twitter.com/{{ profile.twitter }}" title="X (Twitter)" aria-label="X (Twitter)"><i class="fab fa-x-twitter" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if profile.orcid %}
+        <a class="icon-btn" target="_blank" rel="noopener" href="https://orcid.org/{{ profile.orcid }}" title="ORCID" aria-label="ORCID"><i class="fab fa-orcid" aria-hidden="true"></i></a>
+        {% endif %}
+        {% if profile.cv_link %}
+        <a class="btn" target="_blank" rel="noopener" href="{{ profile.cv_link | relative_url }}"><i class="fas fa-file-lines" aria-hidden="true"></i>CV</a>
+        {% endif %}
+    </div>
+
+    <nav class="toc" aria-label="On this page">
+        <div class="toc-label">On this page</div>
+        <ul>
+            <li><a href="#about-me">About</a></li>
+            {% if display.show_experience and profile.education %}<li><a href="#education">Education</a></li>{% endif %}
+            {% if display.show_news and count_news > 0 %}<li><a href="#news">News</a></li>{% endif %}
+            {% if display.show_research_direction %}<li><a href="#research-direction">Research Direction</a></li>{% endif %}
+            {% if display.show_selected_publications %}<li><a href="#selected-publications">Selected Publications</a></li>{% endif %}
+        </ul>
+    </nav>
+</div>

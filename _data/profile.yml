@@ -1,0 +1,51 @@
+primary_name: "Xuyuan Liu"
+navbar_name: "Xuyuan Liu"
+
+positions:
+- name: Ph.D. Candidate in Computer Science
+- name: Dartmouth College
+
+location: Hanover, NH
+email: "xuyuan.liu.gr@dartmouth.edu"
+cv_link: /data/Xuyuan_CV.pdf
+gscholar: r9PgD0IAAAAJ  # Google Scholar ID (or a full scholar.google.com URL)
+github: Xuyuan0204
+linkedin: xuyuan-liu-639012279
+# twitter: your_twitter_id  # Do not include the '@' symbol
+# orcid: 0000-0000-0000-0000
+
+portrait_url: /images/Profile_2023.jpeg
+# portrait_caption: shown as a tooltip on the portrait
+
+short_bio_text_justify: false
+# In the bio, class="hl" draws the highlighter mark and d1/d2/d3 colour a
+# phrase like the first/second/third research direction.
+short_bio: >-
+  <p>
+    I am a Ph.D. <del>student</del> candidate in the
+    <a href="https://web.cs.dartmouth.edu/" target="_blank">Department of Computer Science</a> at
+    <a href="https://home.dartmouth.edu/" target="_blank">Dartmouth College</a>, advised by
+    <a href="https://sites.google.com/view/yujunyan" target="_blank">Prof. Yujun Yan</a>.
+  </p>
+  <p>
+    My research centers on <strong class="hl">structure-aware learning for reliable LLMs and agents</strong>.
+    I study three kinds of structure: <strong class="d1">external structure</strong>, focusing on how LLMs understand and incorporate structured knowledge and logic in the wild;
+    <strong class="d2">internal structure</strong>, such as representations and computation within LLMs; and
+    <strong class="d3">interaction structure</strong>, arising from the dynamics of multi-turn agent&ndash;environment interactions in long-horizon tasks.
+    I use these structures to make LLMs and agents more robust, controllable, and reliable.
+  </p>
+  <p>
+    I have interned at Amazon and NEC Laboratories America.
+  </p>
+
+education:
+- name: Dartmouth College
+  logo: /images/badges/dartmouth.png
+  position: >-
+    Ph.D. in Computer Science<br/>
+    Advisor: <a href="https://sites.google.com/view/yujunyan" target="_blank">Prof. Yujun Yan</a>
+  date: Sep. 2023 - present
+- name: Nankai University
+  logo: /images/badges/nankai.png
+  position: B.Sc. in Computer Science
+  date: Sep. 2019 - Jun. 2023

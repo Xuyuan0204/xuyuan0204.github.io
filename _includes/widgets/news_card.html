@@ -1,0 +1,20 @@
+{% assign date_format = site.data.display.homepage.news_date_format | default: "%b %d" %}
+{% assign news_by_year = site.news | sort: "date" | reverse | slice: 0, include.limit | group_by_exp: "item", "item.date | date: '%Y'" -%}
+<section id="news" class="section reveal">
+    <div class="section-head"><h2>News</h2></div>
+    <div class="news">
+        {% for year in news_by_year %}
+        <div class="news-year">
+            <div class="news-year-label">{{ year.name }}</div>
+            <ul class="news-items">
+                {% for item in year.items %}
+                <li class="news-item">
+                    <time class="news-date" datetime="{{ item.date | date: '%Y-%m' }}">{{ item.date | date: date_format }}</time>
+                    <div class="news-text">{{ item.title }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</section>

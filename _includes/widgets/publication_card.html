@@ -1,0 +1,15 @@
+{% assign publications = include.publications %}
+<section id="selected-publications" class="section reveal">
+    <div class="section-head">
+        <h2>{{ include.title | default: "Selected Publications" }}</h2>
+        <a class="section-more" href="{{ '/publications/' | relative_url }}">View all<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </div>
+    <div class="pubs">
+        {% for item in publications limit:include.limit %}
+        {% include widgets/publication_item.html item=item %}
+        {% endfor %}
+    </div>
+    <p class="pubs-more">
+        <a class="btn" href="{{ '/publications/' | relative_url }}">All publications<i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+    </p>
+</section>

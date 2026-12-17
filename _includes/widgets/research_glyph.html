@@ -1,0 +1,50 @@
+{%- comment -%}
+  Small diagrams for the research cards, chosen by a direction's `glyph` in
+  _data/research.yml. They are drawn in the card's own colour (currentColor).
+    graph : a small graph with a logic node  (knowledge and logic)
+    grid  : a block of activations           (what happens inside a model)
+    loop  : alternating turns towards a goal (agent-environment interaction)
+{%- endcomment -%}
+{%- case include.glyph -%}
+{%- when "graph" -%}
+<svg viewBox="0 0 240 96" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path opacity=".45" d="M40 30 88 18M40 30 72 68M88 18 126 48M72 68 126 48M126 48 170 24M126 48 176 72M170 24 208 46M176 72 208 46M88 18 170 24"/>
+    <g fill="#fff">
+        <circle cx="40" cy="30" r="5.5"/>
+        <circle cx="88" cy="18" r="5.5"/>
+        <circle cx="72" cy="68" r="5.5"/>
+        <circle cx="170" cy="24" r="5.5"/>
+        <circle cx="176" cy="72" r="5.5"/>
+    </g>
+    <circle cx="208" cy="46" r="5.5" fill="currentColor" fill-opacity=".35"/>
+    <circle cx="126" cy="48" r="8.5" fill="currentColor"/>
+    <path stroke="#fff" d="M122.4 51.4 126 44.6l3.6 6.8"/>
+</svg>
+{%- when "grid" -%}
+<svg viewBox="0 0 240 96" fill="currentColor">
+    <rect x="27" y="13" width="186" height="70" rx="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-opacity=".4" stroke-dasharray="3 5" stroke-linecap="round"/>
+    {%- for row in (0..3) -%}
+    {%- for col in (0..11) -%}
+    {%- assign level = row | times: 7 | plus: col | times: 13 | plus: row | modulo: 10 | times: 9 | plus: 12 %}
+    <rect x="{{ col | times: 14 | plus: 37 }}" y="{{ row | times: 14 | plus: 22 }}" width="10" height="10" rx="2.5" fill-opacity=".{{ level }}"/>
+    {%- endfor -%}
+    {%- endfor %}
+</svg>
+{%- when "loop" -%}
+<svg viewBox="0 0 240 96" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path opacity=".5" d="M30 30 60 66 90 30 120 66 150 30"/>
+    <path opacity=".5" stroke-dasharray="2 5" d="M150 30 180 66 206 36.7"/>
+    <g fill="currentColor" stroke="none">
+        <circle cx="30" cy="30" r="5.5"/>
+        <circle cx="90" cy="30" r="5.5"/>
+        <circle cx="150" cy="30" r="5.5"/>
+    </g>
+    <g fill="#fff">
+        <circle cx="60" cy="66" r="5.5"/>
+        <circle cx="120" cy="66" r="5.5"/>
+        <circle cx="180" cy="66" r="5.5"/>
+    </g>
+    <circle cx="212" cy="30" r="9" fill="#fff"/>
+    <circle cx="212" cy="30" r="4" fill="currentColor" stroke="none"/>
+</svg>
+{%- endcase -%}

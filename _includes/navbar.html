@@ -1,0 +1,10 @@
+<header class="site-nav" id="site-nav">
+    <div class="wrap">
+        <a class="site-nav-brand" href="{{ '/' | relative_url }}">{{ site.data.profile.navbar_name }}</a>
+        <nav class="site-nav-links" aria-label="Site">
+            {% for item in site.data.navigation.pages %}
+            <a href="{{ item.url | relative_url }}"{% if item.name == page.navbar_title %} class="active" aria-current="page"{% endif %}{% if item.target %} target="{{ item.target }}" rel="noopener"{% endif %}>{{ item.name }}{% if item.target == "_blank" %}<i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>{% endif %}</a>
+            {% endfor %}
+        </nav>
+    </div>
+</header>

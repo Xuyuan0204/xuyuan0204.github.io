@@ -1,0 +1,21 @@
+{% assign research = site.data.research %}
+<section id="research-direction" class="section reveal">
+    <div class="section-head"><h2>Research Direction</h2></div>
+    {% if research.summary %}
+    <p class="section-lead">{{ research.summary }}</p>
+    {% endif %}
+    <div class="pillars">
+        {% for direction in research.directions %}
+        <article class="pillar pillar-{{ forloop.index }}">
+            {% if direction.glyph %}
+            <div class="pillar-art" aria-hidden="true">{% include widgets/research_glyph.html glyph=direction.glyph %}</div>
+            {% endif %}
+            <div class="pillar-body">
+                <div class="pillar-tag"><span class="pillar-num">{{ forloop.index | prepend: "0" }}</span>{{ direction.tag }}</div>
+                <h3 class="pillar-title">{{ direction.title }}</h3>
+                <p>{{ direction.text }}</p>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>

@@ -1,0 +1,42 @@
+---
+layout: default
+title: Publications
+navbar_title: Publications
+permalink: /publications/
+---
+{% assign pubs_by_year = site.publications | sort: "date" | reverse | group_by_exp: "item", "item.date | date: '%Y'" %}
+{%- assign gscholar = site.data.profile.gscholar -%}
+{%- unless gscholar contains 'scholar.google' -%}
+{%- assign gscholar = 'https://scholar.google.com/citations?user=' | append: gscholar -%}
+{%- endunless -%}
+
+<div class="layout">
+    <div class="layout-side">
+        <div class="page-intro">
+            <h1 class="page-title">Publications</h1>
+            <p class="page-note">
+                See also my <a target="_blank" rel="noopener" href="{{ gscholar }}"><i class="fab fa-google-scholar" aria-hidden="true"></i> Google Scholar</a> profile.
+            </p>
+            <nav class="toc" aria-label="Publications by year">
+                <div class="toc-label">By year</div>
+                <ul>
+                    {% for year in pubs_by_year %}
+                    <li><a href="#year-{{ year.name }}">{{ year.name }}<span class="toc-count">{{ year.items | size }}</span></a></li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <div class="layout-main cq">
+        {% for year in pubs_by_year %}
+        <section id="year-{{ year.name }}" class="section reveal">
+            <div class="section-head"><h2>{{ year.name }}</h2></div>
+            <div class="pubs">
+                {% for item in year.items %}
+                {% include widgets/publication_item.html item=item %}
+                {% endfor %}
+            </div>
+        </section>
+        {% endfor %}
+    </div>
+</div>

@@ -1,0 +1,30 @@
+# Research Direction card on the homepage.
+# Each publication's `research_tag` (the label above its title) should match
+# one of the direction `tag`s below; it then takes that direction's colour.
+# `glyph` picks the small diagram on a card: graph, grid or loop.
+
+summary: >-
+  LLMs and agents are increasingly asked to reason with real-world knowledge, to keep that knowledge
+  up to date, and to act over long-horizon tasks. My research asks what structure underlies each of
+  these abilities, and how to use it to make models reliable.
+
+directions:
+- tag: External Structure
+  glyph: graph
+  title: Learning from structured knowledge and logic in the wild
+  text: >-
+    Building the structure beneath knowledge and logic into learning, for more reliable reasoning and
+    knowledge updates.
+
+- tag: Internal Structure
+  glyph: grid
+  title: Internal representations and computation within LLMs
+  text: >-
+    Using a model's internal representations to make training and adaptation more effective and reliable.
+
+- tag: Interaction Structure
+  glyph: loop
+  title: Agent&ndash;environment interactions in long-horizon tasks
+  text: >-
+    Using the structure of multi-turn interaction to understand an agent's learning dynamics and make its
+    training more reliable.

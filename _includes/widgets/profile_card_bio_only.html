@@ -1,0 +1,7 @@
+{% assign profile = site.data.profile %}
+<section id="about-me" class="section reveal">
+    <div class="section-head"><h2>About Me</h2></div>
+    <div class="bio"{% if profile.short_bio_text_justify %} style="text-align: justify;"{% endif %}>
+        {{ profile.short_bio }}
+    </div>
+</section>
