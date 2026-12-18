@@ -18,5 +18,6 @@ authors:
   - Haiyang Zhang
   - Yujun Yan
 links:
+  Paper: https://arxiv.org/abs/2612.28717
   Project Page: /FOLIA/
 ---

@@ -193,6 +193,8 @@ h1.title .accent { color: var(--accent); }
 .btn svg { width: 17px; height: 17px; flex: none; }
 .btn .emoji { font-size: 17px; line-height: 1; filter: saturate(1.05); }
 
+.btn-arxiv  { --brand: #b31b1b; --brand-edge: #e8c4c4; }
+.btn-pdf    { --brand: #48554f; --brand-edge: #cfd9d3; }
 .btn-cite   { --brand: var(--forest); --brand-edge: #cbd8d0; }
 
 @media (max-width: 540px) {
